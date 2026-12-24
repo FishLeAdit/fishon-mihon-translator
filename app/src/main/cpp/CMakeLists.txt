@@ -25,3 +25,6 @@ add_subdirectory(llama.cpp)
 
 add_library(fishon SHARED fishon.cpp)
 target_link_libraries(fishon PRIVATE llama)
+if(ANDROID)
+  target_link_libraries(fishon PRIVATE log)
+endif()

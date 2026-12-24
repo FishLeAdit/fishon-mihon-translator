@@ -91,11 +91,12 @@ fun drawBoxes(context: Context, source: BufferedSource): BufferedSource {
     val detections = TextDetector.detect(context, page)
     Log.d("Fishon", "${detections.size} boxes in ${System.currentTimeMillis() - start} ms")
 
-    for (detection in detections.filter { it.label != 0 }) {
-        val begin = System.currentTimeMillis()
-        val text = TextReader.read(context, page, detection.box)
-        Log.d("Fishon", "$text (${System.currentTimeMillis() - begin} ms)")
-    }
+    val japanese = detections.filter { it.label != 0 }
+        .map { TextReader.read(context, page, it.box) }
+    val begin = System.currentTimeMillis()
+    val english = Translator.translate(context, japanese)
+    Log.d("Fishon", "Translated in ${System.currentTimeMillis() - begin} ms")
+    japanese.zip(english).forEach { (ja, en) -> Log.d("Fishon", "$ja -> $en") }
 
     val canvas = Canvas(page)
     val paint = Paint().apply {
@@ -110,6 +111,6 @@ fun drawBoxes(context: Context, source: BufferedSource): BufferedSource {
 
     val output = Buffer()
     page.compress(Bitmap.CompressFormat.JPEG, 95, output.outputStream())
-    Log.d("Fishon", LlamaBridge.systemInfo())
+
     return output
 }
