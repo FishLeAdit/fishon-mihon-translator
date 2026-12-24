@@ -110,5 +110,6 @@ fun drawBoxes(context: Context, source: BufferedSource): BufferedSource {
 
     val output = Buffer()
     page.compress(Bitmap.CompressFormat.JPEG, 95, output.outputStream())
+    Log.d("Fishon", LlamaBridge.systemInfo())
     return output
 }
