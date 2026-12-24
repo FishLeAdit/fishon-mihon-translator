@@ -91,6 +91,12 @@ fun drawBoxes(context: Context, source: BufferedSource): BufferedSource {
     val detections = TextDetector.detect(context, page)
     Log.d("Fishon", "${detections.size} boxes in ${System.currentTimeMillis() - start} ms")
 
+    for (detection in detections.filter { it.label != 0 }) {
+        val begin = System.currentTimeMillis()
+        val text = TextReader.read(context, page, detection.box)
+        Log.d("Fishon", "$text (${System.currentTimeMillis() - begin} ms)")
+    }
+
     val canvas = Canvas(page)
     val paint = Paint().apply {
         style = Paint.Style.STROKE
