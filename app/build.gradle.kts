@@ -292,6 +292,9 @@ dependencies {
     }
     implementation(libs.image.decoder)
 
+    // Block Detect
+    implementation(libs.onnxruntime.android)
+
     // UI libraries
     implementation(libs.material)
     implementation(libs.photoView)
