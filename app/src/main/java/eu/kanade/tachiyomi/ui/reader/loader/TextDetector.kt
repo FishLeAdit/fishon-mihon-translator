@@ -91,23 +91,18 @@ fun drawBoxes(context: Context, source: BufferedSource): BufferedSource {
     val detections = TextDetector.detect(context, page)
     Log.d("Fishon", "${detections.size} boxes in ${System.currentTimeMillis() - start} ms")
 
-    val japanese = detections.filter { it.label != 0 }
-        .map { TextReader.read(context, page, it.box) }
+    val boxes = readingOrder(
+        mergeOverlaps(detections.filter { it.label != 0 }.map { it.box }),
+        slack = page.height * 0.015f,
+    )
+    val japanese = boxes.map { TextReader.read(context, page, it) }
     val begin = System.currentTimeMillis()
     val english = Translator.translate(context, japanese)
     Log.d("Fishon", "Translated in ${System.currentTimeMillis() - begin} ms")
     japanese.zip(english).forEach { (ja, en) -> Log.d("Fishon", "$ja -> $en") }
 
-    val canvas = Canvas(page)
-    val paint = Paint().apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 4f
-    }
-    val colors = intArrayOf(Color.BLUE, Color.RED, Color.GREEN)
-    for (detection in detections) {
-        paint.color = colors[detection.label]
-        canvas.drawRect(detection.box, paint)
-    }
+    val bubbles = detections.filter { it.label == 0 }.map { it.box }
+    typeset(page, boxes, japanese, english, bubbles)
 
     val output = Buffer()
     page.compress(Bitmap.CompressFormat.JPEG, 95, output.outputStream())
