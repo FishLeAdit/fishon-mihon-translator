@@ -48,7 +48,7 @@ class ChapterLoader(
         withContext(Dispatchers.IO) {
             logcat { "Loading pages for ${chapter.chapter.name}" }
             try {
-                val loader = getPageLoader(chapter)
+                val loader = TranslationPageLoader(getPageLoader(chapter))
                 chapter.pageLoader = loader
 
                 val pages = loader.getPages()

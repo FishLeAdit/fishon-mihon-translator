@@ -40,6 +40,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
 import eu.kanade.tachiyomi.ui.reader.loader.HttpPageLoader
+import eu.kanade.tachiyomi.ui.reader.loader.unwrapped
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -470,7 +471,7 @@ class ReaderViewModel(
             if (!canLoadAhead()) return@launch
             val current = chapters.currChapter
             // Only online pages load in the background; other loaders load a page once it's shown
-            if (current.pageLoader is HttpPageLoader) {
+            if (current.pageLoader.unwrapped is HttpPageLoader) {
                 current.pages.orEmpty().forEach { page ->
                     page.statusFlow.first { it == Page.State.Ready || it is Page.State.Error }
                 }
@@ -568,7 +569,7 @@ class ReaderViewModel(
         val manga = manga ?: return
 
         // Only download ahead if current + next chapter is already downloaded too to avoid jank
-        if (getCurrentChapter()?.pageLoader !is DownloadPageLoader) return
+        if (getCurrentChapter()?.pageLoader.unwrapped !is DownloadPageLoader) return
         val nextChapter = state.value.viewerChapters?.nextChapter?.chapter ?: return
 
         viewModelScope.launch(Dispatchers.IO) {
