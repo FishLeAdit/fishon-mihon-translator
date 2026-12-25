@@ -69,6 +69,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.AddToLibra
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Error
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Success
 import eu.kanade.tachiyomi.ui.reader.loader.TranslationQueue
+import eu.kanade.tachiyomi.ui.reader.loader.translateAhead
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
@@ -85,6 +86,7 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -692,7 +694,25 @@ class ReaderActivity : BaseActivity() {
      */
     fun onPageSelected(page: ReaderPage) {
         TranslationQueue.onPageShown(page)
+        startTranslatingAhead(page)
         viewModel.onPageSelected(page)
+    }
+
+    private var translateAheadJob: Job? = null
+
+    private fun startTranslatingAhead(page: ReaderPage) {
+        val changesWidePages = listOf(
+            readerPreferences.dualPageSplitPaged,
+            readerPreferences.dualPageSplitWebtoon,
+            readerPreferences.dualPageRotateToFit,
+            readerPreferences.dualPageRotateToFitWebtoon,
+        ).any { it.get() }
+
+        // Restarted on each page, so pages left behind drop out. Ends with the reader
+        translateAheadJob?.cancel()
+        translateAheadJob = lifecycleScope.launch(Dispatchers.IO) {
+            translateAhead(applicationContext, page, changesWidePages)
+        }
     }
 
     /**
