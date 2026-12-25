@@ -9,7 +9,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.completeWith
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Translates one page at a time. Each time it's free, it takes the page on screen if that one is waiting,
@@ -49,8 +49,10 @@ object TranslationQueue {
     }
 
     private suspend fun takeTurn() {
-        // The neighbors of the page on screen ask at about the same time, and may get here before it
-        delay(300.milliseconds)
+        // A neighbor may ask before the page on screen does, so give that one a moment to join.
+        // While this turn waits, the page on screen's own turn can run and take it straight away
+        val onScreenIsWaiting = synchronized(waiting) { waiting.any { rank(it.page) == 0 } }
+        if (!onScreenIsWaiting) delay(1.seconds)
         val request = synchronized(waiting) {
             waiting.minByOrNull { rank(it.page) }?.also { waiting.remove(it) }
         } ?: return
