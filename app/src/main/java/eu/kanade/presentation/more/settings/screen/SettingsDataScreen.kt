@@ -51,6 +51,7 @@ import eu.kanade.tachiyomi.data.backup.create.BackupCreateWorker
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.export.LibraryExporter
 import eu.kanade.tachiyomi.data.export.LibraryExporter.ExportOptions
+import eu.kanade.tachiyomi.ui.reader.loader.TranslationCache
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
@@ -289,6 +290,10 @@ object SettingsDataScreen : SearchableSettings {
         val cacheReadableSize by produceState("", cacheReadableSizeSema) {
             value = withContext(Dispatchers.IO) { chapterCache.readableSize }
         }
+        var translationSizeSema by remember { mutableIntStateOf(0) }
+        val translationSize by produceState("", translationSizeSema) {
+            value = withContext(Dispatchers.IO) { TranslationCache.readableSize(context) }
+        }
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_storage_usage),
@@ -325,6 +330,23 @@ object SettingsDataScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = libraryPreferences.autoClearChapterCache,
                     title = stringResource(MR.strings.pref_auto_clear_chapter_cache),
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.pref_clear_translations),
+                    subtitle = stringResource(MR.strings.used_cache, translationSize),
+                    onClick = {
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) { TranslationCache.clear(context) }
+                                context.toast(MR.strings.translations_cleared)
+                                translationSizeSema++
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                logcat(LogPriority.ERROR, e)
+                                context.toast(MR.strings.cache_delete_error)
+                            }
+                        }
+                    },
                 ),
             ),
         )

@@ -46,7 +46,9 @@ object Translator {
     @Synchronized
     fun translate(context: Context, lines: List<String>): List<String> {
         val real = lines.indices.filter { i -> lines[i].any { it.isLetterOrDigit() } }
-        if (real.isEmpty() || !load(context)) return lines
+        if (real.isEmpty()) return lines
+        // Stop here rather than return the Japanese, which would be saved as this page's translation
+        check(load(context)) { "Could not load the translation model" }
 
         val numbered = real.mapIndexed { number, i -> "${number + 1}. ${lines[i]}" }.joinToString("\n")
         val row = Regex("""\s*(\d+)[.):]\s*(.+)""")

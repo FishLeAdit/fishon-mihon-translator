@@ -11,11 +11,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.Log
-import android.util.LruCache
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import okio.Buffer
 import okio.BufferedSource
-import okio.ByteString.Companion.toByteString
 import tachiyomi.core.common.util.system.ImageUtil
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -82,25 +80,25 @@ object TextDetector {
     }
 }
 
-// Finished pages, so going back to one is instant. Holds up to 32 MB.
-private val finishedPages = object : LruCache<String, ByteArray>(32 * 1024 * 1024) {
-    override fun sizeOf(key: String, value: ByteArray) = value.size
-}
-
 /** Returns the page with English typeset over the Japanese. */
 suspend fun drawBoxes(context: Context, page: ReaderPage, source: BufferedSource): BufferedSource {
     val original = source.readByteArray()
-    val key = original.toByteString().sha256().hex()
-    // A finished page doesn't join the queue
-    val done = finishedPages.get(key) ?: TranslationQueue.run(page) { translatePage(context, original, key) }
+    // The model's name is part of the key, so a different model translates the page again
+    val model = ModelFiles.translationModel(context)?.name.orEmpty()
+    val key = Buffer().write(original).writeUtf8(model).sha256().hex()
+
+    // A saved page doesn't join the queue
+    val saved = TranslationCache.get(context, key)
+    if (saved != null) Log.d("Fishon", "Page ${page.number}: already saved")
+    val done = saved ?: TranslationQueue.run(page) { translatePage(context, original, key) }
     return Buffer().write(done)
 }
 
 private fun translatePage(context: Context, original: ByteArray, key: String): ByteArray {
     // Another call may have finished this page while we waited
-    finishedPages.get(key)?.let { return it }
+    TranslationCache.get(context, key)?.let { return it }
     val result = renderPage(context, Buffer().write(original)).readByteArray()
-    finishedPages.put(key, result)
+    TranslationCache.put(context, key, result)
     return result
 }
 
