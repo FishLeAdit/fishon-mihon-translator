@@ -18,3 +18,11 @@ local.properties
 
 #models
 *.onnx
+app/src/main/assets/
+
+# Native build output
+.cxx/
+
+# Local notes
+CLAUDE.md
+HANDOFF.md

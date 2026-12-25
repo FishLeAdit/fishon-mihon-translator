@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "llama.h"
+#include <chrono>
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -92,9 +93,15 @@ static std::string generate(const std::string &prompt) {
     llama_batch_ext_set_output_logits(batch, count - 1, true);
 
     std::string reply;
+    using Clock = std::chrono::steady_clock;
+    auto start = Clock::now();
+    auto prompt_done = start;
+    int written = 0;
+
     // Generate one token at a time, like the OCR decoder loop
     for (llama_pos position = count; position < CONTEXT_SIZE && position < count + 512; position++) {
         if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch) != 0) break;
+        if (position == count) prompt_done = Clock::now();  // first pass reads the prompt
 
         llama_token next = llama_sampler_sample(sampler, ctx, -1);
         if (llama_vocab_is_eog(vocab, next)) break;
@@ -102,12 +109,21 @@ static std::string generate(const std::string &prompt) {
         char piece[256];
         int size = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, false);
         if (size > 0) reply.append(piece, size);
+        written++;
 
         llama_batch_ext_clear(batch);
         int index = llama_batch_ext_add_token(batch, 0, next);
         llama_batch_ext_set_pos(batch, index, &position);
         llama_batch_ext_set_output_logits(batch, index, true);
     }
+
+#ifdef __ANDROID__
+    std::chrono::duration<double> reading = prompt_done - start;
+    std::chrono::duration<double> writing = Clock::now() - prompt_done;
+    __android_log_print(ANDROID_LOG_INFO, "Fishon",
+                        "prompt %d tokens %.1f s, wrote %d tokens %.1f s",
+                        count, reading.count(), written, writing.count());
+#endif
 
     llama_batch_ext_free(batch);
     llama_sampler_free(sampler);

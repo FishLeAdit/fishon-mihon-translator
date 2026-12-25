@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.util.Log
 import android.view.LayoutInflater
 import androidx.core.view.isVisible
 import eu.kanade.presentation.util.formattedMessage
@@ -146,15 +147,19 @@ class PagerPageHolder(
      * Called when the page is ready.
      */
     private suspend fun setImage() {
+        // Local pages are Ready from the start, so no earlier state has created the spinner
+        initProgressIndicator()
+        progressIndicator?.show()
         progressIndicator?.setProgress(0)
 
         val streamFn = page.stream ?: return
+        Log.d("Fishon", "Page ${page.number}: waiting")
 
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
             // Splitting, merging and sampling the background decode the image, which is CPU work
             val (source, isAnimated, background) = withContext(Dispatchers.Default) {
-                val source = drawBoxes(context, process(item, buffer))
+                val source = drawBoxes(context, page, process(item, buffer))
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
                 val background = if (!isAnimated && viewer.config.automaticBackground) {
                     ImageUtil.chooseBackground(context, source.peek().inputStream())
@@ -255,6 +260,7 @@ class PagerPageHolder(
 
     override fun onImageLoaded() {
         super.onImageLoaded()
+        Log.d("Fishon", "Page ${page.number}: loaded")
         progressIndicator?.hide()
     }
 

@@ -15,7 +15,7 @@ import java.nio.LongBuffer
 /** Reads the Japanese text inside one box. The Kotlin version of small_ocr in compare_ocr.py. */
 object TextReader {
     private const val SIZE = 224
-    private const val MAX_LENGTH = 300
+    private const val MAX_LENGTH = 100
 
     private class Model(
         val encoder: OrtSession,
@@ -105,11 +105,21 @@ object TextReader {
             }
             if (best.toLong() == model.end) break
             tokens.add(best.toLong())
+            if (isLooping(tokens)) return ""  // give up and leave this box alone
         }
 
         return tokens.drop(1)
             .map { model.vocab[it.toInt()] }
             .filterNot { it.startsWith("[") }
             .joinToString("") { it.removePrefix("##") }
+    }
+
+    // True if the last 30 characters are one short pattern repeating
+    private fun isLooping(tokens: List<Long>): Boolean {
+        if (tokens.size < 30) return false
+        val tail = tokens.takeLast(30)
+        return (1..10).any { period ->
+            (period until tail.size).all { tail[it] == tail[it - period] }
+        }
     }
 }
