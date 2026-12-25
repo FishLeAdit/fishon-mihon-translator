@@ -90,6 +90,9 @@ class ReaderPreferences(
 
     val cropBorders: Preference<Boolean> = preferenceStore.getBoolean("crop_borders", false)
 
+    // Ids of the series with the Translate button switched on
+    val translatedSeries: Preference<Set<String>> = preferenceStore.getStringSet("translated_series")
+
     val navigateToPan: Preference<Boolean> = preferenceStore.getBoolean("navigate_pan", true)
 
     val landscapeZoom: Preference<Boolean> = preferenceStore.getBoolean("landscape_zoom", true)

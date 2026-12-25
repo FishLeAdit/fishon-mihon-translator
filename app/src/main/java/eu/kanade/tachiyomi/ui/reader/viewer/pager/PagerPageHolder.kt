@@ -147,19 +147,23 @@ class PagerPageHolder(
      * Called when the page is ready.
      */
     private suspend fun setImage() {
+        val translate = viewer.activity.isTranslationOn()
         // Local pages are Ready from the start, so no earlier state has created the spinner
-        initProgressIndicator()
-        progressIndicator?.show()
+        if (translate) {
+            initProgressIndicator()
+            progressIndicator?.show()
+        }
         progressIndicator?.setProgress(0)
 
         val streamFn = page.stream ?: return
-        Log.d("Fishon", "Page ${page.number}: waiting")
+        if (translate) Log.d("Fishon", "Page ${page.number}: waiting")
 
         try {
             val buffer = withContext(Dispatchers.IO) { streamFn().use { Buffer().readFrom(it) } }
             // Splitting, merging and sampling the background decode the image, which is CPU work
             val (source, isAnimated, background) = withContext(Dispatchers.Default) {
-                val source = drawBoxes(context, page, process(item, buffer))
+                val processed = process(item, buffer)
+                val source = if (translate) drawBoxes(context, page, processed) else processed
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
                 val background = if (!isAnimated && viewer.config.automaticBackground) {
                     ImageUtil.chooseBackground(context, source.peek().inputStream())

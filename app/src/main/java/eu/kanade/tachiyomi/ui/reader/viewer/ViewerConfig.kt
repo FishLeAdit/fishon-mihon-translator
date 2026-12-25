@@ -46,6 +46,10 @@ abstract class ViewerConfig(readerPreferences: ReaderPreferences, private val sc
         protected set
 
     init {
+        // Reload the pages when the Translate button is pressed
+        readerPreferences.translatedSeries
+            .register({}, { imagePropertyChangedListener?.invoke() })
+
         readerPreferences.readWithLongTap
             .register({ longTapEnabled = it })
 

@@ -194,7 +194,12 @@ class WebtoonPageHolder(
             // Splitting and merging decode the image, which is CPU work
             val (source, isAnimated) = withContext(Dispatchers.Default) {
 
-                val source = drawBoxes(context, readerPage, process(buffer))
+                val processed = process(buffer)
+                val source = if (viewer.activity.isTranslationOn()) {
+                    drawBoxes(context, readerPage, processed)
+                } else {
+                    processed
+                }
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
                 Pair(source, isAnimated)
             }

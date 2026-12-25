@@ -458,6 +458,8 @@ class ReaderActivity : BaseActivity() {
         val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
         val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
 
+        val translatedSeries by readerPreferences.translatedSeries.collectAsState()
+
         val verticalNavigatorModes by readerPreferences.verticalNavigator.collectAsState()
         val verticalNavigator = verticalNavigatorModes.contains(
             ReadingMode.fromPreference(viewModel.getMangaReadingMode()),
@@ -520,6 +522,8 @@ class ReaderActivity : BaseActivity() {
                 menuToggleToast?.cancel()
                 menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
             },
+            translateEnabled = state.manga?.id.toString() in translatedSeries,
+            onClickTranslate = ::toggleTranslation,
             onClickSettings = viewModel::openSettingsDialog,
         )
     }
@@ -694,9 +698,26 @@ class ReaderActivity : BaseActivity() {
      */
     fun onPageSelected(page: ReaderPage) {
         TranslationQueue.onPageShown(page)
+        shownPage = page
         startTranslatingAhead(page)
         viewModel.onPageSelected(page)
     }
+
+    /** Translation is switched on per series, with the button in the bottom bar. */
+    fun isTranslationOn(): Boolean = viewModel.manga?.id.toString() in readerPreferences.translatedSeries.get()
+
+    private fun toggleTranslation() {
+        val id = viewModel.manga?.id?.toString() ?: return
+        val series = readerPreferences.translatedSeries
+        val enable = id !in series.get()
+        series.set(if (enable) series.get() + id else series.get() - id)
+
+        menuToggleToast?.cancel()
+        menuToggleToast = toast(if (enable) MR.strings.on else MR.strings.off)
+        shownPage?.let(::startTranslatingAhead)
+    }
+
+    private var shownPage: ReaderPage? = null
 
     private var translateAheadJob: Job? = null
 
@@ -710,6 +731,7 @@ class ReaderActivity : BaseActivity() {
 
         // Restarted on each page, so pages left behind drop out. Ends with the reader
         translateAheadJob?.cancel()
+        if (!isTranslationOn()) return
         translateAheadJob = lifecycleScope.launch(Dispatchers.IO) {
             translateAhead(applicationContext, page, changesWidePages)
         }
