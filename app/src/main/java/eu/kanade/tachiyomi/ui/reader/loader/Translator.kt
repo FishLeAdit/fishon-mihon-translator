@@ -3,9 +3,6 @@ package eu.kanade.tachiyomi.ui.reader.loader
 import android.content.Context
 import android.os.ParcelFileDescriptor
 import android.util.Log
-import androidx.core.net.toUri
-import com.hippo.unifile.UniFile
-import mihon.app.di.appGraph
 
 object Translator {
     private val SYSTEM = """
@@ -23,11 +20,7 @@ object Translator {
     private fun load(context: Context): Boolean {
         if (modelFile != null) return true
 
-        val folder = context.appGraph.storagePreferences.baseStorageDirectory.get()
-        val file = UniFile.fromUri(context, folder.toUri())
-            ?.findFile("models")
-            ?.listFiles()
-            ?.firstOrNull { it.name?.endsWith(".gguf") == true }
+        val file = ModelFiles.translationModel(context)
         if (file == null) {
             Log.w("Fishon", "No .gguf file found in the models folder")
             return false

@@ -7,7 +7,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.RectF
 import androidx.core.graphics.scale
-import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.LongBuffer
@@ -32,23 +31,10 @@ object TextReader {
     @Synchronized
     private fun load(context: Context): Model {
         return model ?: Model(
-            environment.createSession(copyAsset(context, "ocr_encoder.onnx")),
-            environment.createSession(copyAsset(context, "ocr_decoder.onnx")),
-            context.assets.open("ocr_vocab.txt").bufferedReader().use { it.readLines() },
+            ModelFiles.createSession(context, environment, ModelFiles.OCR_ENCODER),
+            ModelFiles.createSession(context, environment, ModelFiles.OCR_DECODER),
+            ModelFiles.readLines(context, ModelFiles.OCR_VOCAB),
         ).also { model = it }
-    }
-
-    // Big models are loaded from a file, so they don't have to fit in the app's Java memory
-    private fun copyAsset(context: Context, name: String): String {
-        val file = File(context.filesDir, name)
-        if (!file.exists()) {
-            val temp = File(context.filesDir, "$name.tmp")
-            context.assets.open(name).use { input ->
-                temp.outputStream().use { output -> input.copyTo(output) }
-            }
-            check(temp.renameTo(file)) { "Could not save $name" }
-        }
-        return file.absolutePath
     }
 
     fun read(context: Context, page: Bitmap, box: RectF): String {

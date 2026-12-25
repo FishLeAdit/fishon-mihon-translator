@@ -68,6 +68,7 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.AddToLibraryFirst
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Error
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Success
+import eu.kanade.tachiyomi.ui.reader.loader.ModelFiles
 import eu.kanade.tachiyomi.ui.reader.loader.TranslationQueue
 import eu.kanade.tachiyomi.ui.reader.loader.translateAhead
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
@@ -710,6 +711,13 @@ class ReaderActivity : BaseActivity() {
         val id = viewModel.manga?.id?.toString() ?: return
         val series = readerPreferences.translatedSeries
         val enable = id !in series.get()
+        if (enable) {
+            val missing = ModelFiles.missing(this)
+            if (missing.isNotEmpty()) {
+                toast(stringResource(MR.strings.translation_missing_files, missing.joinToString()), Toast.LENGTH_LONG)
+                return
+            }
+        }
         series.set(if (enable) series.get() + id else series.get() - id)
 
         menuToggleToast?.cancel()

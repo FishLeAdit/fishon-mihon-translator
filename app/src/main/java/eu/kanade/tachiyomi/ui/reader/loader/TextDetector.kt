@@ -34,9 +34,8 @@ object TextDetector {
     // Loading is slow, so do it once and keep the session
     @Synchronized
     private fun load(context: Context): OrtSession {
-        return session ?: context.assets.open("detector.onnx").use { input ->
-            environment.createSession(input.readBytes())
-        }.also { session = it }
+        return session ?: ModelFiles.createSession(context, environment, ModelFiles.DETECTOR)
+            .also { session = it }
     }
 
     fun detect(context: Context, page: Bitmap): List<Detection> {
