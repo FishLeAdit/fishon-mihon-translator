@@ -76,6 +76,9 @@
 }
 ##---------------End: proguard configuration for kotlinx.serialization  ----------
 
+# ONNX Runtime's native code looks up its Java classes by name, which R8 can't see
+-keep class ai.onnxruntime.** { *; }
+
 # XmlUtil
 -keep public enum nl.adaptivity.xmlutil.EventType { *; }
 
