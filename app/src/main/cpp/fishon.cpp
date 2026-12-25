@@ -21,7 +21,7 @@ static llama_model *model = nullptr;
 static llama_context *ctx = nullptr;
 
 static const int CONTEXT_SIZE = 2048;
-static const int THREADS = 4;
+static const int THREADS = 2;
 
 static std::string to_string(JNIEnv *env, jbyteArray bytes) {
     std::string text(env->GetArrayLength(bytes), '\0');
