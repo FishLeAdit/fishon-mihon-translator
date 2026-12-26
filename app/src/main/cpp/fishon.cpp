@@ -63,6 +63,11 @@ Java_eu_kanade_tachiyomi_ui_reader_loader_LlamaBridge_load(JNIEnv *, jobject, ji
 // Wraps the messages in the special markers this model was trained with
 static std::string build_prompt(const std::string &system, const std::string &user) {
     const char *format = llama_model_chat_template(model, nullptr);
+    // NEW: llama.cpp mistakes CAT's template for another one and drops the </s> markers
+    if (format && std::string(format).find("'<|user|>' + message['content'] + eos_token") != std::string::npos) {
+        // Test: CAT's own prompt, without our system message
+        return "<|user|>Translate the following Japanese text into English.\n\n" + user + "</s><|assistant|>";
+    }
     llama_chat_message messages[] = {{"system", system.c_str()}, {"user", user.c_str()}};
     std::vector<char> buffer(system.size() + user.size() + 1024);
     int length = llama_chat_apply_template(format, messages, 2, true, buffer.data(), buffer.size());

@@ -116,7 +116,9 @@ private fun renderPage(context: Context, source: BufferedSource): BufferedSource
         mergeOverlaps(detections.filter { it.label != 0 }.map { it.box }),
         slack = page.height * 0.015f,
     )
+    val readStart = System.currentTimeMillis()
     val japanese = boxes.map { TextReader.read(context, page, it) }
+    Log.d("Fishon", "Read ${boxes.size} boxes in ${System.currentTimeMillis() - readStart} ms")
     val begin = System.currentTimeMillis()
     val english = Translator.translate(context, japanese)
     Log.d("Fishon", "Translated in ${System.currentTimeMillis() - begin} ms")
