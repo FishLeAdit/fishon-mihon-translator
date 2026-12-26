@@ -1,0 +1,8 @@
+data/*
+!data/README.md
+results/*.json
+models/
+*.gguf
+*.safetensors
+__pycache__/
+.venv/
